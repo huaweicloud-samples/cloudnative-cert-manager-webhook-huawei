@@ -243,16 +243,16 @@ func (h *huaweiDNSProviderSolver) getHuaweiClient(ch *v1alpha1.ChallengeRequest,
 }
 
 func (h *huaweiDNSProviderSolver) getZoneId(resolvedZone string) (string, error) {
-	zoneList := make([]dnsMdl.PrivateZoneResp, 0)
+	zoneList := make([]dnsMdl.PublicZoneResp, 0)
 
-	req := &dnsMdl.ListPrivateZonesRequest{
+	req := &dnsMdl.ListPublicZonesRequest{
 		Offset: ptr.To[int32](0),
 		Limit:  ptr.To[int32](50),
 	}
 	totalCount := int32(50)
 
 	for *req.Offset < totalCount {
-		resp, err := h.huaweiClient.ListPrivateZones(req)
+		resp, err := h.huaweiClient.ListPublicZones(req)
 		if err != nil {
 			return "", errors.Wrap(err, "failed to list domains for Huawei Cloud DNS")
 		}
@@ -267,14 +267,14 @@ func (h *huaweiDNSProviderSolver) getZoneId(resolvedZone string) (string, error)
 		return "", errors.Wrap(err, "failed to find zone by fqdn")
 	}
 
-	var hostedZone dnsMdl.PrivateZoneResp
+	var hostedZone dnsMdl.PublicZoneResp
 	for _, item := range zoneList {
 		if *item.Name == authZone {
 			hostedZone = item
 			break
 		}
 	}
-	if *hostedZone.Id == "" {
+	if hostedZone.Id == nil || *hostedZone.Id == "" {
 		return "", fmt.Errorf("zone %s not found in HuaweiCloud DNS", resolvedZone)
 	}
 	return fmt.Sprintf("%v", *hostedZone.Id), nil
